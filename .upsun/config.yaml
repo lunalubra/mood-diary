@@ -1,0 +1,30 @@
+# A static site. The build copies it into public/ and writes js/config.js,
+# which is not in the repository (see README.md).
+applications:
+  mood-diary:
+    type: "nodejs:24"
+    hooks:
+      build: |
+        set -e
+        mkdir public
+        cp -r index.html css img js public/
+        # API_BASE_URL and API_KEY come from the project variables
+        # env:API_BASE_URL and env:API_KEY.
+        sed -e "s|https://my-url/v1|$API_BASE_URL|" -e "s|\"key\"|\"$API_KEY\"|" \
+          js/config.example.js > public/js/config.js
+    web:
+      commands:
+        # The site is static, so no server process is needed.
+        start: sleep infinity
+      locations:
+        "/":
+          root: "public"
+          index:
+            - index.html
+          scripts: false
+          allow: true
+
+routes:
+  "https://{default}/":
+    type: upstream
+    upstream: "mood-diary:http"
